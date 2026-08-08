@@ -1,31 +1,40 @@
 <!DOCTYPE html>
 <html>
+
 <head>
   <base target="_top">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
   <style>
+
+    * {
+      box-sizing: border-box;
+    }
+
     body {
-      font-family: Arial, sans-serif;
       margin: 0;
       padding: 20px;
+      font-family: Arial, sans-serif;
       background: #f5f7f5;
+      color: #333;
     }
 
     .container {
-      max-width: 1100px;
+      max-width: 1250px;
       margin: auto;
     }
 
     h1 {
       text-align: center;
-      margin-bottom: 25px;
+      margin: 10px 0 25px;
+      font-size: 32px;
     }
 
     .table-container {
       background: white;
-      border-radius: 12px;
+      border-radius: 14px;
       overflow: hidden;
-      box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+      box-shadow: 0 3px 12px rgba(0,0,0,0.08);
     }
 
     table {
@@ -36,14 +45,16 @@
     th {
       background: #2e7d32;
       color: white;
-      padding: 14px;
+      padding: 15px;
       text-align: left;
+      font-size: 16px;
     }
 
     td {
-      padding: 14px;
+      padding: 15px;
       border-bottom: 1px solid #e5e5e5;
-      vertical-align: top;
+      vertical-align: middle;
+      font-size: 15px;
     }
 
     tr:last-child td {
@@ -53,82 +64,406 @@
     .day {
       font-weight: bold;
       width: 100px;
+      white-space: nowrap;
     }
 
-    .meal {
-      line-height: 1.5;
+    .meal-link {
+      color: #1565c0;
+      cursor: pointer;
+      font-weight: 500;
+    }
+
+    .meal-link:hover {
+      text-decoration: underline;
+    }
+
+    .plus {
+      margin: 0 5px;
+      color: #777;
+    }
+
+    .calories {
+      font-weight: bold;
+      white-space: nowrap;
+    }
+
+    .status {
+      text-align: center;
+      width: 80px;
+    }
+
+    .status-dot {
+      display: inline-block;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+    }
+
+    .status-green {
+      background: #2e7d32;
+    }
+
+    .status-red {
+      background: #d32f2f;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 30px;
+    }
+
+    /* Recipe Popup */
+
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 1000;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.45);
+      padding: 20px;
+    }
+
+    .modal-content {
+      background: white;
+      max-width: 600px;
+      margin: 8% auto;
+      padding: 25px;
+      border-radius: 14px;
+      position: relative;
+      max-height: 80vh;
+      overflow-y: auto;
+    }
+
+    .close {
+      position: absolute;
+      right: 18px;
+      top: 12px;
+      font-size: 28px;
+      cursor: pointer;
+      color: #777;
+    }
+
+    .recipe-title {
+      margin-top: 0;
+      color: #2e7d32;
+      padding-right: 30px;
+    }
+
+    .recipe-calories {
+      font-size: 18px;
+      font-weight: bold;
+      margin: 10px 0 20px;
+    }
+
+    .recipe-heading {
+      font-weight: bold;
+      margin-top: 20px;
+      margin-bottom: 8px;
+    }
+
+    .recipe-text {
+      line-height: 1.6;
     }
 
     @media (max-width: 700px) {
+
       body {
         padding: 10px;
       }
 
-      table {
+      h1 {
+        font-size: 25px;
+      }
+
+      th,
+      td {
+        padding: 10px;
         font-size: 13px;
       }
 
-      th, td {
-        padding: 9px;
+      .modal-content {
+        margin: 10% auto;
       }
+
     }
+
   </style>
+
 </head>
 
 <body>
 
-<div class="container">
+  <div class="container">
 
-  <h1>🥗 Nutrition Hub</h1>
+    <h1>🥗 Nutrition Hub</h1>
 
-  <div class="table-container">
-    <table id="mealTable">
-      <thead>
-        <tr>
-          <th>Day</th>
-          <th>🍳 Breakfast</th>
-          <th>🍱 Lunch</th>
-          <th>🌙 Dinner</th>
-        </tr>
-      </thead>
+    <div class="table-container">
 
-      <tbody id="mealBody">
-      </tbody>
-    </table>
+      <table>
+
+        <thead>
+
+          <tr>
+            <th>Day</th>
+            <th>🍳 Breakfast</th>
+            <th>🍱 Lunch</th>
+            <th>🌙 Dinner</th>
+            <th>🔥 Total Calories</th>
+            <th>● Status</th>
+          </tr>
+
+        </thead>
+
+        <tbody id="mealBody">
+
+          <tr>
+            <td colspan="6" class="loading">
+              Loading meal plan...
+            </td>
+          </tr>
+
+        </tbody>
+
+      </table>
+
+    </div>
+
   </div>
 
-</div>
 
-<script>
+  <!-- Recipe Popup -->
 
-  window.onload = function() {
-    google.script.run
-      .withSuccessHandler(showMealPlan)
-      .getMealPlan();
-  };
+  <div id="recipeModal" class="modal">
 
-  function showMealPlan(data) {
+    <div class="modal-content">
 
-    const body = document.getElementById("mealBody");
+      <span class="close" onclick="closeRecipe()">×</span>
 
-    body.innerHTML = "";
+      <h2 id="recipeTitle" class="recipe-title"></h2>
 
-    for (let i = 1; i < data.length; i++) {
+      <div id="recipeCalories" class="recipe-calories"></div>
 
-      const row = document.createElement("tr");
+      <div class="recipe-heading">
+        🥕 Ingredients
+      </div>
 
-      row.innerHTML = `
-        <td class="day">${data[i][0]}</td>
-        <td class="meal">${data[i][1]}</td>
-        <td class="meal">${data[i][2]}</td>
-        <td class="meal">${data[i][3]}</td>
-      `;
+      <div id="recipeIngredients" class="recipe-text"></div>
 
-      body.appendChild(row);
+      <div class="recipe-heading">
+        👨‍🍳 Cooking Procedure
+      </div>
+
+      <div id="recipeProcedure" class="recipe-text"></div>
+
+      <div class="recipe-heading">
+        📝 Notes
+      </div>
+
+      <div id="recipeNotes" class="recipe-text"></div>
+
+    </div>
+
+  </div>
+
+
+  <script>
+
+    let recipes = {};
+
+
+    window.onload = function() {
+
+      google.script.run
+        .withSuccessHandler(function(data) {
+
+          recipes = data;
+
+          google.script.run
+            .withSuccessHandler(showMealPlan)
+            .getMealPlan();
+
+        })
+        .getRecipes();
+
+    };
+
+
+    function showMealPlan(data) {
+
+      const body = document.getElementById("mealBody");
+
+      body.innerHTML = "";
+
+
+      for (let i = 1; i < data.length; i++) {
+
+        const breakfast = String(data[i][1] || "");
+        const lunch = String(data[i][2] || "");
+        const dinner = String(data[i][3] || "");
+
+        const totalCalories =
+          calculateCalories(breakfast) +
+          calculateCalories(lunch) +
+          calculateCalories(dinner);
+
+        const statusClass =
+          totalCalories >= 2000
+            ? "status-green"
+            : "status-red";
+
+
+        const row = document.createElement("tr");
+
+        row.innerHTML = `
+          <td class="day">${data[i][0]}</td>
+
+          <td>
+            ${makeMealLinks(breakfast)}
+          </td>
+
+          <td>
+            ${makeMealLinks(lunch)}
+          </td>
+
+          <td>
+            ${makeMealLinks(dinner)}
+          </td>
+
+          <td class="calories">
+            ${totalCalories} kcal
+          </td>
+
+          <td class="status">
+            <span class="status-dot ${statusClass}"></span>
+          </td>
+        `;
+
+        body.appendChild(row);
+
+      }
+
     }
-  }
 
-</script>
+
+    function makeMealLinks(meal) {
+
+      if (!meal) {
+        return "";
+      }
+
+      const parts = meal.split(" + ");
+
+      return parts.map(function(part) {
+
+        const name = part.trim();
+
+        return `
+          <span
+            class="meal-link"
+            onclick="openRecipe('${escapeQuotes(name)}')">
+            ${name}
+          </span>
+        `;
+
+      }).join('<span class="plus">+</span>');
+
+    }
+
+
+    function calculateCalories(meal) {
+
+      if (!meal) {
+        return 0;
+      }
+
+      const parts = meal.split(" + ");
+
+      let total = 0;
+
+      parts.forEach(function(part) {
+
+        const name = part.trim();
+
+        const recipe = recipes[name.toLowerCase()];
+
+        if (recipe) {
+          total += Number(recipe.calories) || 0;
+        }
+
+      });
+
+      return total;
+
+    }
+
+
+    function escapeQuotes(text) {
+
+      return text
+        .replace(/\\/g, "\\\\")
+        .replace(/'/g, "\\'")
+        .replace(/"/g, "&quot;");
+
+    }
+
+
+    function openRecipe(name) {
+
+      const recipe = recipes[name.toLowerCase()];
+
+      if (!recipe) {
+
+        alert("Recipe not added yet: " + name);
+
+        return;
+
+      }
+
+      document.getElementById("recipeTitle").textContent =
+        recipe.name;
+
+      document.getElementById("recipeCalories").textContent =
+        "🔥 " + recipe.calories + " kcal / serving";
+
+      document.getElementById("recipeIngredients").textContent =
+        recipe.ingredients || "Not added yet.";
+
+      document.getElementById("recipeProcedure").textContent =
+        recipe.procedure || "Not added yet.";
+
+      document.getElementById("recipeNotes").textContent =
+        recipe.notes || "Not added yet.";
+
+      document.getElementById("recipeModal").style.display =
+        "block";
+
+    }
+
+
+    function closeRecipe() {
+
+      document.getElementById("recipeModal").style.display =
+        "none";
+
+    }
+
+
+    window.onclick = function(event) {
+
+      const modal =
+        document.getElementById("recipeModal");
+
+      if (event.target === modal) {
+        closeRecipe();
+      }
+
+    };
+
+  </script>
 
 </body>
+
 </html>

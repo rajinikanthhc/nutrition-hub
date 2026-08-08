@@ -1,15 +1,36 @@
-const SHEET_ID = "1wu8q78zrmnFMRwNnLoc1gY2OCpawAH--Go1ZzRHxprItNXAu0lJfT1fu";
-
 function doGet() {
   return HtmlService.createHtmlOutputFromFile("Index")
-    .setTitle("Nutrition Hub")
-    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+    .setTitle("Nutrition Hub");
 }
 
 function getMealPlan() {
-  const sheet = SpreadsheetApp.openById(SHEET_ID).getSheetByName("Nutrition Hub");
+  const sheet = SpreadsheetApp.getActiveSpreadsheet()
+    .getSheetByName("Nutrition Hub");
+
+  return sheet.getDataRange().getValues();
+}
+
+function getRecipes() {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet()
+    .getSheetByName("Recipes");
 
   const data = sheet.getDataRange().getValues();
 
-  return data;
+  const recipes = {};
+
+  for (let i = 1; i < data.length; i++) {
+    const name = String(data[i][0]).trim();
+
+    if (name) {
+      recipes[name.toLowerCase()] = {
+        name: name,
+        ingredients: data[i][1],
+        procedure: data[i][2],
+        notes: data[i][3],
+        calories: Number(data[i][4]) || 0
+      };
+    }
+  }
+
+  return recipes;
 }
