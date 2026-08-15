@@ -1,0 +1,309 @@
+<script>
+
+/* ================================
+   DISPLAY MEAL PLAN
+================================ */
+
+function showMealPlan(data) {
+
+  const body =
+    document.getElementById("mealBody");
+
+  body.innerHTML = "";
+
+  for (let i = 1; i < data.length; i++) {
+
+    const breakfast =
+      String(data[i][1] || "");
+
+    const lunch =
+      String(data[i][2] || "");
+
+    const dinner =
+      String(data[i][3] || "");
+
+    const totalCalories =
+      calculateCalories(breakfast) +
+      calculateCalories(lunch) +
+      calculateCalories(dinner);
+
+    const statusClass =
+      totalCalories >= 2000
+        ? "status-green"
+        : "status-red";
+
+
+    const row =
+      document.createElement("tr");
+
+
+    row.innerHTML = `
+
+      <td class="day">
+        ${data[i][0]}
+      </td>
+
+      <td>
+        ${makeMealLinks(breakfast)}
+      </td>
+
+      <td>
+        ${makeMealLinks(lunch)}
+      </td>
+
+      <td>
+        ${makeMealLinks(dinner)}
+      </td>
+
+      <td class="calories">
+        ${totalCalories} kcal
+      </td>
+
+      <td class="status">
+        <span class="status-dot ${statusClass}"></span>
+      </td>
+
+      <td class="action">
+
+        <button
+          class="edit-button"
+          onclick="editRow(${i + 1})"
+          title="Edit">
+
+          ✏️
+
+        </button>
+
+      </td>
+
+    `;
+
+    body.appendChild(row);
+
+  }
+
+}
+
+
+/* ================================
+   EDIT MEAL PLAN ROW
+================================ */
+
+function editRow(rowNumber) {
+
+  const body =
+    document.getElementById("mealBody");
+
+  const row =
+    body.rows[rowNumber - 2];
+
+
+  const breakfast =
+    getCellText(row.cells[1]);
+
+  const lunch =
+    getCellText(row.cells[2]);
+
+  const dinner =
+    getCellText(row.cells[3]);
+
+
+  row.cells[1].innerHTML = `
+
+    <input
+      class="edit-input"
+      id="breakfast-${rowNumber}"
+      value="${escapeHTML(breakfast)}">
+
+  `;
+
+
+  row.cells[2].innerHTML = `
+
+    <input
+      class="edit-input"
+      id="lunch-${rowNumber}"
+      value="${escapeHTML(lunch)}">
+
+  `;
+
+
+  row.cells[3].innerHTML = `
+
+    <input
+      class="edit-input"
+      id="dinner-${rowNumber}"
+      value="${escapeHTML(dinner)}">
+
+  `;
+
+
+  row.cells[6].innerHTML = `
+
+    <button
+      class="save-button"
+      onclick="saveRow(${rowNumber})">
+
+      💾 Save
+
+    </button>
+
+    <button
+      class="cancel-button"
+      onclick="cancelEdit()">
+
+      Cancel
+
+    </button>
+
+  `;
+
+}
+
+
+/* ================================
+   GET CELL TEXT
+================================ */
+
+function getCellText(cell) {
+
+  return cell.innerText
+    .replace(/\s+/g, " ")
+    .trim();
+
+}
+
+
+/* ================================
+   SAVE MEAL PLAN
+================================ */
+
+function saveRow(rowNumber) {
+
+  const breakfast =
+    document.getElementById(
+      "breakfast-" + rowNumber
+    ).value.trim();
+
+  const lunch =
+    document.getElementById(
+      "lunch-" + rowNumber
+    ).value.trim();
+
+  const dinner =
+    document.getElementById(
+      "dinner-" + rowNumber
+    ).value.trim();
+
+
+  google.script.run
+
+    .withSuccessHandler(function() {
+
+      reloadMealPlan();
+
+    })
+
+    .saveMealPlan(
+      rowNumber,
+      breakfast,
+      lunch,
+      dinner
+    );
+
+}
+
+
+/* ================================
+   CANCEL EDIT
+================================ */
+
+function cancelEdit() {
+
+  reloadMealPlan();
+
+}
+
+
+/* ================================
+   MAKE RECIPE LINKS
+================================ */
+
+function makeMealLinks(meal) {
+
+  if (!meal) {
+    return "";
+  }
+
+
+  const parts =
+    meal.split(" + ");
+
+
+  return parts.map(function(part) {
+
+    const name =
+      part.trim();
+
+
+    return `
+
+      <span
+        class="meal-link"
+        onclick="openRecipe('${escapeQuotes(name)}')">
+
+        ${name}
+
+      </span>
+
+    `;
+
+  }).join(
+    '<span class="plus">+</span>'
+  );
+
+}
+
+
+/* ================================
+   CALCULATE CALORIES
+================================ */
+
+function calculateCalories(meal) {
+
+  if (!meal) {
+    return 0;
+  }
+
+
+  const parts =
+    meal.split(" + ");
+
+
+  let total = 0;
+
+
+  parts.forEach(function(part) {
+
+    const name =
+      part.trim();
+
+    const recipe =
+      recipes[name.toLowerCase()];
+
+
+    if (recipe) {
+
+      total +=
+        Number(recipe.calories) || 0;
+
+    }
+
+  });
+
+
+  return total;
+
+}
+
+</script>

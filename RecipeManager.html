@@ -1,0 +1,785 @@
+<script>
+
+/* =========================================
+   RECIPE MANAGEMENT
+========================================= */
+
+let currentRecipeName = "";
+
+/* =========================================
+   OPEN RECIPE
+========================================= */
+
+function openRecipe(name) {
+
+  const recipe =
+    recipes[String(name).toLowerCase()];
+
+  if (!recipe) {
+
+    showAddRecipe(name);
+
+    return;
+
+  }
+
+
+  currentRecipeName =
+    recipe.name;
+
+
+  /* =====================================
+     RECIPE ID + NAME
+     DISPLAY ONLY
+  ===================================== */
+
+  document.getElementById(
+    "recipeTitle"
+  ).innerHTML = `
+
+    <div class="recipe-id-display">
+      ${escapeHTML(recipe.id || "")}
+    </div>
+
+    <div class="recipe-name-display">
+      ${escapeHTML(recipe.name)}
+    </div>
+
+  `;
+
+
+  /* =====================================
+     CALORIES
+  ===================================== */
+
+  document.getElementById(
+    "recipeCalories"
+  ).textContent =
+    "🔥 " +
+    (recipe.calories || 0) +
+    " kcal / serving";
+
+
+  /* =====================================
+     INGREDIENTS
+  ===================================== */
+
+  document.getElementById(
+    "recipeIngredients"
+  ).textContent =
+    recipe.ingredients ||
+    "Not added yet.";
+
+
+  /* =====================================
+     COOKING PROCEDURE
+  ===================================== */
+
+  document.getElementById(
+    "recipeProcedure"
+  ).textContent =
+    recipe.procedure ||
+    "Not added yet.";
+
+
+  /* =====================================
+     NOTES
+  ===================================== */
+
+  document.getElementById(
+    "recipeNotes"
+  ).textContent =
+    recipe.notes ||
+    "Not added yet.";
+
+
+  /* =====================================
+     RESET EDIT BUTTON
+  ===================================== */
+
+  const editButton =
+    document.getElementById(
+      "editRecipeButton"
+    );
+
+  editButton.innerHTML = "✏️";
+
+  editButton.title =
+    "Edit Recipe";
+
+  editButton.onclick =
+    editRecipe;
+
+  editButton.style.display =
+    "block";
+
+
+  /* =====================================
+     OPEN MODAL
+  ===================================== */
+
+  document.getElementById(
+    "recipeModal"
+  ).style.display =
+    "block";
+
+}
+
+/* =========================================
+   EDIT EXISTING RECIPE
+========================================= */
+
+function editRecipe() {
+
+  const recipe =
+    recipes[
+      currentRecipeName.toLowerCase()
+    ];
+
+  if (!recipe) {
+    return;
+  }
+
+
+  /* -----------------------------------------
+     RECIPE ID
+     DISPLAY ONLY
+  ----------------------------------------- */
+
+  document.getElementById(
+    "recipeTitle"
+  ).innerHTML = `
+
+    <span class="recipe-id">
+      ${escapeHTML(recipe.id || "")}
+    </span>
+
+  `;
+
+
+  /* -----------------------------------------
+     RECIPE NAME + CALORIES
+  ----------------------------------------- */
+
+  document.getElementById(
+    "recipeCalories"
+  ).innerHTML = `
+
+    <input
+      id="editRecipeName"
+      class="recipe-edit-input"
+      value="${escapeHTML(recipe.name || "")}"
+      placeholder="Recipe Name">
+
+    <br><br>
+
+    <input
+      id="editCalories"
+      class="recipe-calorie-input"
+      type="number"
+      min="0"
+      value="${Number(recipe.calories) || 0}">
+
+    kcal / serving
+
+  `;
+
+
+  /* -----------------------------------------
+     INGREDIENTS
+  ----------------------------------------- */
+
+  document.getElementById(
+    "recipeIngredients"
+  ).innerHTML = `
+
+    <textarea
+      id="editIngredients"
+      class="recipe-edit-input"
+      rows="4"
+      placeholder="Ingredients">${escapeHTML(
+        recipe.ingredients || ""
+      )}</textarea>
+
+  `;
+
+
+  /* -----------------------------------------
+     COOKING PROCEDURE
+  ----------------------------------------- */
+
+  document.getElementById(
+    "recipeProcedure"
+  ).innerHTML = `
+
+    <textarea
+      id="editProcedure"
+      class="recipe-edit-input"
+      rows="5"
+      placeholder="Cooking Procedure">${escapeHTML(
+        recipe.procedure || ""
+      )}</textarea>
+
+  `;
+
+
+  /* -----------------------------------------
+     NOTES
+  ----------------------------------------- */
+
+  document.getElementById(
+    "recipeNotes"
+  ).innerHTML = `
+
+    <textarea
+      id="editNotes"
+      class="recipe-edit-input"
+      rows="3"
+      placeholder="Notes">${escapeHTML(
+        recipe.notes || ""
+      )}</textarea>
+
+  `;
+
+
+  /* -----------------------------------------
+     CHANGE EXISTING BUTTON TO SAVE
+     
+     IMPORTANT:
+     We DO NOT replace the button.
+  ----------------------------------------- */
+
+  const button =
+    document.getElementById(
+      "editRecipeButton"
+    );
+
+  button.innerHTML = "💾";
+
+  button.title =
+    "Save Recipe";
+
+  button.onclick =
+    saveRecipe;
+
+}
+
+
+/* =========================================
+   SAVE EXISTING RECIPE
+========================================= */
+
+function saveRecipe() {
+
+  const recipe =
+    recipes[
+      currentRecipeName.toLowerCase()
+    ];
+
+  if (!recipe) {
+    return;
+  }
+
+
+  /* -----------------------------------------
+     ID NEVER CHANGES
+  ----------------------------------------- */
+
+  const recipeId =
+    recipe.id;
+
+
+  /* -----------------------------------------
+     GET VALUES
+  ----------------------------------------- */
+
+  const recipeName =
+    document.getElementById(
+      "editRecipeName"
+    ).value.trim();
+
+
+  const ingredients =
+    document.getElementById(
+      "editIngredients"
+    ).value.trim();
+
+
+  const procedure =
+    document.getElementById(
+      "editProcedure"
+    ).value.trim();
+
+
+  const notes =
+    document.getElementById(
+      "editNotes"
+    ).value.trim();
+
+
+  const calories =
+    Number(
+      document.getElementById(
+        "editCalories"
+      ).value
+    ) || 0;
+
+
+  /* -----------------------------------------
+     VALIDATION
+  ----------------------------------------- */
+
+  if (!recipeName) {
+
+    alert(
+      "Recipe Name is required."
+    );
+
+    return;
+
+  }
+
+
+  /* -----------------------------------------
+     UPDATE GOOGLE SHEET
+  ----------------------------------------- */
+
+  google.script.run
+
+    .withSuccessHandler(
+      function(success) {
+
+        if (!success) {
+
+          alert(
+            "Recipe could not be updated."
+          );
+
+          return;
+
+        }
+
+
+        /* -----------------------------------
+           RELOAD RECIPE DATA
+        ----------------------------------- */
+
+        google.script.run
+
+          .withSuccessHandler(
+            function(data) {
+
+              recipes = data;
+
+
+              /* New recipe name becomes
+                 current recipe */
+
+              currentRecipeName =
+                recipeName;
+
+
+              /* --------------------------------
+                 REOPEN RECIPE
+
+                 This also resets the edit
+                 button correctly.
+              -------------------------------- */
+
+              openRecipe(
+                recipeName
+              );
+
+
+              /* --------------------------------
+                 REFRESH MEAL PLAN
+
+                 Calories update immediately.
+              -------------------------------- */
+
+              reloadMealPlan();
+
+            }
+          )
+
+          .getRecipes();
+
+      }
+    )
+
+    .updateRecipe(
+
+      recipeId,
+      recipeName,
+      ingredients,
+      procedure,
+      notes,
+      calories
+
+    );
+
+}
+
+
+/* =========================================
+   SHOW ADD RECIPE
+========================================= */
+
+function showAddRecipe(recipeName) {
+
+  currentRecipeName =
+    recipeName;
+
+
+  /* -----------------------------------------
+     TITLE
+  ----------------------------------------- */
+
+  document.getElementById(
+    "recipeTitle"
+  ).innerHTML = `
+
+    <span class="recipe-id">
+      New Recipe
+    </span>
+
+  `;
+
+
+  /* -----------------------------------------
+     RECIPE NAME + CALORIES
+  ----------------------------------------- */
+
+  document.getElementById(
+    "recipeCalories"
+  ).innerHTML = `
+
+    <input
+      id="editRecipeName"
+      class="recipe-edit-input"
+      value="${escapeHTML(recipeName)}"
+      placeholder="Recipe Name">
+
+    <br><br>
+
+    <input
+      id="editCalories"
+      class="recipe-calorie-input"
+      type="number"
+      min="0"
+      value="0">
+
+    kcal / serving
+
+  `;
+
+
+  /* -----------------------------------------
+     INGREDIENTS
+  ----------------------------------------- */
+
+  document.getElementById(
+    "recipeIngredients"
+  ).innerHTML = `
+
+    <textarea
+      id="editIngredients"
+      class="recipe-edit-input"
+      rows="4"
+      placeholder="Enter ingredients"></textarea>
+
+  `;
+
+
+  /* -----------------------------------------
+     COOKING PROCEDURE
+  ----------------------------------------- */
+
+  document.getElementById(
+    "recipeProcedure"
+  ).innerHTML = `
+
+    <textarea
+      id="editProcedure"
+      class="recipe-edit-input"
+      rows="5"
+      placeholder="Enter cooking procedure"></textarea>
+
+  `;
+
+
+  /* -----------------------------------------
+     NOTES
+  ----------------------------------------- */
+
+  document.getElementById(
+    "recipeNotes"
+  ).innerHTML = `
+
+    <textarea
+      id="editNotes"
+      class="recipe-edit-input"
+      rows="3"
+      placeholder="Enter notes"></textarea>
+
+  `;
+
+
+  /* -----------------------------------------
+     EXISTING BUTTON → SAVE NEW RECIPE
+     
+     IMPORTANT:
+     DO NOT replace the button.
+  ----------------------------------------- */
+
+  const button =
+    document.getElementById(
+      "editRecipeButton"
+    );
+
+  button.innerHTML = "💾";
+
+  button.title =
+    "Add Recipe";
+
+  button.onclick =
+    saveNewRecipe;
+
+  button.style.display =
+    "block";
+
+
+  /* -----------------------------------------
+     OPEN MODAL
+  ----------------------------------------- */
+
+  document.getElementById(
+    "recipeModal"
+  ).style.display =
+    "block";
+
+}
+
+
+/* =========================================
+   SAVE NEW RECIPE
+========================================= */
+
+function saveNewRecipe() {
+
+  const recipeName =
+    document.getElementById(
+      "editRecipeName"
+    ).value.trim();
+
+
+  const ingredients =
+    document.getElementById(
+      "editIngredients"
+    ).value.trim();
+
+
+  const procedure =
+    document.getElementById(
+      "editProcedure"
+    ).value.trim();
+
+
+  const notes =
+    document.getElementById(
+      "editNotes"
+    ).value.trim();
+
+
+  const calories =
+    Number(
+      document.getElementById(
+        "editCalories"
+      ).value
+    ) || 0;
+
+
+  /* -----------------------------------------
+     VALIDATION
+  ----------------------------------------- */
+
+  if (!recipeName) {
+
+    alert(
+      "Recipe Name is required."
+    );
+
+    return;
+
+  }
+
+
+  /* -----------------------------------------
+     ADD TO GOOGLE SHEET
+  ----------------------------------------- */
+
+  google.script.run
+
+    .withSuccessHandler(
+      function(newId) {
+
+        if (!newId) {
+
+          alert(
+            "Recipe could not be added."
+          );
+
+          return;
+
+        }
+
+
+        /* -----------------------------------
+           RELOAD RECIPES
+        ----------------------------------- */
+
+        google.script.run
+
+          .withSuccessHandler(
+            function(data) {
+
+              recipes = data;
+
+
+              currentRecipeName =
+                recipeName;
+
+
+              /* Refresh meal plan */
+
+              reloadMealPlan();
+
+
+              /* Open newly added recipe */
+
+              openRecipe(
+                recipeName
+              );
+
+            }
+          )
+
+          .getRecipes();
+
+      }
+    )
+
+    .addRecipe(
+
+      recipeName,
+      ingredients,
+      procedure,
+      notes,
+      calories
+
+    );
+
+}
+
+
+/* =========================================
+   CLOSE RECIPE
+========================================= */
+
+function closeRecipe() {
+
+  document.getElementById(
+    "recipeModal"
+  ).style.display =
+    "none";
+
+}
+
+
+/* =========================================
+   CLOSE WHEN CLICKING OUTSIDE
+========================================= */
+
+window.addEventListener(
+  "click",
+  function(event) {
+
+    const modal =
+      document.getElementById(
+        "recipeModal"
+      );
+
+    if (
+      event.target === modal
+    ) {
+
+      closeRecipe();
+
+    }
+
+  }
+);
+
+
+/* =========================================
+   ESCAPE QUOTES
+========================================= */
+
+function escapeQuotes(text) {
+
+  return String(text || "")
+
+    .replace(
+      /\\/g,
+      "\\\\"
+    )
+
+    .replace(
+      /'/g,
+      "\\'"
+    )
+
+    .replace(
+      /"/g,
+      "&quot;"
+    );
+
+}
+
+
+/* =========================================
+   ESCAPE HTML
+========================================= */
+
+function escapeHTML(text) {
+
+  return String(text || "")
+
+    .replace(
+      /&/g,
+      "&amp;"
+    )
+
+    .replace(
+      /</g,
+      "&lt;"
+    )
+
+    .replace(
+      />/g,
+      "&gt;"
+    )
+
+    .replace(
+      /"/g,
+      "&quot;"
+    )
+
+    .replace(
+      /'/g,
+      "&#039;"
+    );
+
+}
+
+</script>

@@ -1,0 +1,278 @@
+<style>
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 20px;
+  font-family: Arial, sans-serif;
+  background: #f5f7f5;
+  color: #333;
+}
+
+.container {
+  max-width: 1300px;
+  margin: auto;
+}
+
+h1 {
+  text-align: center;
+  margin: 10px 0 25px;
+  font-size: 32px;
+}
+
+.table-container {
+  background: white;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 3px 12px rgba(0,0,0,0.08);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th {
+  background: #2e7d32;
+  color: white;
+  padding: 15px;
+  text-align: left;
+  font-size: 16px;
+}
+
+td {
+  padding: 15px;
+  border-bottom: 1px solid #e5e5e5;
+  vertical-align: middle;
+  font-size: 15px;
+}
+
+tr:last-child td {
+  border-bottom: none;
+}
+
+.day {
+  font-weight: bold;
+  width: 100px;
+  white-space: nowrap;
+}
+
+.meal-link {
+  color: #1565c0;
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.meal-link:hover {
+  text-decoration: underline;
+}
+
+.plus {
+  margin: 0 5px;
+  color: #777;
+}
+
+.calories {
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.status {
+  text-align: center;
+  width: 70px;
+}
+
+.status-dot {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+}
+
+.status-green {
+  background: #2e7d32;
+}
+
+.status-red {
+  background: #d32f2f;
+}
+
+.action {
+  text-align: center;
+  white-space: nowrap;
+}
+
+.edit-button,
+.save-button,
+.cancel-button {
+  border: none;
+  border-radius: 6px;
+  padding: 7px 12px;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.edit-button {
+  background: #eeeeee;
+}
+
+.save-button {
+  background: #2e7d32;
+  color: white;
+  margin-right: 5px;
+}
+
+.cancel-button {
+  background: #eeeeee;
+}
+
+.edit-input {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid #bbb;
+  border-radius: 5px;
+  font-size: 14px;
+}
+
+.loading {
+  text-align: center;
+  padding: 30px;
+}
+
+
+/* Recipe Popup */
+
+.modal {
+  display: none;
+  position: fixed;
+  z-index: 1000;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0,0,0,0.45);
+  padding: 20px;
+}
+
+.modal-content {
+  background: white;
+  max-width: 600px;
+  margin: 8% auto;
+  padding: 25px;
+  border-radius: 14px;
+  position: relative;
+  max-height: 80vh;
+  overflow-y: auto;
+}
+
+.close {
+  position: absolute;
+  right: 18px;
+  top: 12px;
+  font-size: 28px;
+  cursor: pointer;
+  color: #777;
+}
+
+.recipe-title {
+  margin-top: 0;
+  color: #2e7d32;
+  padding-right: 30px;
+}
+
+.recipe-calories {
+  font-size: 18px;
+  font-weight: bold;
+  margin: 10px 0 20px;
+}
+
+.recipe-heading {
+  font-weight: bold;
+  margin-top: 20px;
+  margin-bottom: 8px;
+}
+
+.recipe-text {
+  line-height: 1.6;
+}
+
+
+@media (max-width: 800px) {
+
+  body {
+    padding: 10px;
+  }
+
+  h1 {
+    font-size: 25px;
+  }
+
+  .table-container {
+    overflow-x: auto;
+  }
+
+  table {
+    min-width: 1000px;
+  }
+
+}
+
+/* ================================
+   RECIPE EDIT
+================================ */
+
+.recipe-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.recipe-edit-button {
+  border: none;
+  background: transparent;
+  font-size: 20px;
+  cursor: pointer;
+  padding: 5px;
+}
+
+.recipe-edit-button:hover {
+  transform: scale(1.1);
+}
+
+.recipe-edit-input {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #bbb;
+  border-radius: 6px;
+  font-family: Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.recipe-calorie-input {
+  width: 100px;
+  padding: 7px;
+  border: 1px solid #bbb;
+  border-radius: 6px;
+  font-size: 15px;
+}
+
+.recipe-id-display {
+  font-size: 14px;
+  font-weight: bold;
+  color: #777;
+  margin-bottom: 3px;
+}
+
+.recipe-name-display {
+  font-size: 24px;
+  font-weight: bold;
+  color: #2e7d32;
+}
+
+</style>
