@@ -25,6 +25,19 @@ function include(filename) {
 
 
 /* ================================
+   GET SPREADSHEET URL
+================================ */
+
+function getSpreadsheetUrl() {
+
+  return SpreadsheetApp
+    .getActiveSpreadsheet()
+    .getUrl();
+
+}
+
+
+/* ================================
    GET MEAL PLAN
 ================================ */
 

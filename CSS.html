@@ -206,6 +206,21 @@ tr:last-child td {
     padding: 10px;
   }
 
+  .page-header {
+    display: block;
+    text-align: center;
+  }
+
+  .page-header h1 {
+    font-size: 25px;
+    margin-bottom: 15px;
+  }
+
+  .open-sheet-button {
+    position: static;
+    margin-bottom: 15px;
+  }
+
   h1 {
     font-size: 25px;
   }
@@ -275,4 +290,84 @@ tr:last-child td {
   color: #2e7d32;
 }
 
+
+
+
+
+/* ================================
+   PAGE HEADER
+================================ */
+
+.page-header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 25px;
+}
+
+.page-header h1 {
+  margin: 10px 0;
+}
+
+.open-sheet-button {
+  position: absolute;
+  right: 0;
+  top: 8px;
+  display: inline-flex;
+  align-items: center;
+  padding: 9px 14px;
+  background: #2e7d32;
+  color: white;
+  text-decoration: none;
+  border-radius: 7px;
+  font-size: 14px;
+  font-weight: bold;
+  transition: 0.2s;
+}
+
+.open-sheet-button:hover {
+  background: #256628;
+  transform: translateY(-1px);
+}
+
+/* ================================
+   TODAY ROW
+================================ */
+
+.today-row {
+  background: #ffc4b0;
+}
+
+.today-row td {
+  border-bottom: 1px solid #423e3e;
+}
+
+/* ================================
+   RECIPE AVAILABILITY
+================================ */
+
+.recipe-available {
+  color: #1565c0;
+}
+
+.recipe-missing {
+  color: #e65100;
+  font-weight: 600;
+}
+
+/* =================================
+   DUPLICATE RECIPE
+================================= */
+
+.recipe-duplicate {
+  color: #d32f2f;
+  font-weight: bold;
+}
+
+.recipe-duplicate:hover {
+  color: #b71c1c;
+}
+
 </style>
+

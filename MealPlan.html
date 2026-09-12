@@ -1,17 +1,88 @@
 <script>
 
-/* ================================
+/* =========================================
+   MEAL PLAN DATA
+========================================= */
+
+let mealPlanData = [];
+
+
+/* =========================================
    DISPLAY MEAL PLAN
-================================ */
+========================================= */
 
 function showMealPlan(data) {
+
+  mealPlanData = data;
 
   const body =
     document.getElementById("mealBody");
 
   body.innerHTML = "";
 
+
+  /* =====================================
+     CURRENT DAY
+  ===================================== */
+
+  const today =
+    new Intl.DateTimeFormat(
+      "en-US",
+      {
+        weekday: "long"
+      }
+    ).format(new Date());
+
+
+  /* =====================================
+     FIND DUPLICATE RECIPES
+  ===================================== */
+
+  const recipeCounts = {};
+
   for (let i = 1; i < data.length; i++) {
+
+    const meals = [
+      String(data[i][1] || ""),
+      String(data[i][2] || ""),
+      String(data[i][3] || "")
+    ];
+
+    meals.forEach(function(meal) {
+
+      if (!meal) return;
+
+      meal
+        .split(" + ")
+        .forEach(function(part) {
+
+          const name =
+            part.trim().toLowerCase();
+
+          if (!name) return;
+
+          recipeCounts[name] =
+            (recipeCounts[name] || 0) + 1;
+
+        });
+
+    });
+
+  }
+
+
+  /* =====================================
+     DISPLAY ROWS
+  ===================================== */
+
+  for (
+    let i = 1;
+    i < data.length;
+    i++
+  ) {
+
+    const day =
+      String(data[i][0] || "").trim();
 
     const breakfast =
       String(data[i][1] || "");
@@ -22,10 +93,16 @@ function showMealPlan(data) {
     const dinner =
       String(data[i][3] || "");
 
+
+    /* =================================
+       CALCULATE CALORIES
+    ================================= */
+
     const totalCalories =
       calculateCalories(breakfast) +
       calculateCalories(lunch) +
       calculateCalories(dinner);
+
 
     const statusClass =
       totalCalories >= 2000
@@ -33,26 +110,49 @@ function showMealPlan(data) {
         : "status-red";
 
 
+    /* =================================
+       TODAY HIGHLIGHT
+    ================================= */
+
+    const todayClass =
+      day.toLowerCase() ===
+      today.toLowerCase()
+        ? "today-row"
+        : "";
+
+
     const row =
       document.createElement("tr");
+
+    row.className =
+      todayClass;
 
 
     row.innerHTML = `
 
       <td class="day">
-        ${data[i][0]}
+        ${escapeHTML(day)}
       </td>
 
       <td>
-        ${makeMealLinks(breakfast)}
+        ${makeMealLinks(
+          breakfast,
+          recipeCounts
+        )}
       </td>
 
       <td>
-        ${makeMealLinks(lunch)}
+        ${makeMealLinks(
+          lunch,
+          recipeCounts
+        )}
       </td>
 
       <td>
-        ${makeMealLinks(dinner)}
+        ${makeMealLinks(
+          dinner,
+          recipeCounts
+        )}
       </td>
 
       <td class="calories">
@@ -60,7 +160,9 @@ function showMealPlan(data) {
       </td>
 
       <td class="status">
-        <span class="status-dot ${statusClass}"></span>
+        <span
+          class="status-dot ${statusClass}">
+        </span>
       </td>
 
       <td class="action">
@@ -78,6 +180,7 @@ function showMealPlan(data) {
 
     `;
 
+
     body.appendChild(row);
 
   }
@@ -85,9 +188,9 @@ function showMealPlan(data) {
 }
 
 
-/* ================================
+/* =========================================
    EDIT MEAL PLAN ROW
-================================ */
+========================================= */
 
 function editRow(rowNumber) {
 
@@ -161,9 +264,9 @@ function editRow(rowNumber) {
 }
 
 
-/* ================================
+/* =========================================
    GET CELL TEXT
-================================ */
+========================================= */
 
 function getCellText(cell) {
 
@@ -174,9 +277,9 @@ function getCellText(cell) {
 }
 
 
-/* ================================
+/* =========================================
    SAVE MEAL PLAN
-================================ */
+========================================= */
 
 function saveRow(rowNumber) {
 
@@ -185,10 +288,12 @@ function saveRow(rowNumber) {
       "breakfast-" + rowNumber
     ).value.trim();
 
+
   const lunch =
     document.getElementById(
       "lunch-" + rowNumber
     ).value.trim();
+
 
   const dinner =
     document.getElementById(
@@ -196,13 +301,49 @@ function saveRow(rowNumber) {
     ).value.trim();
 
 
+  /* =====================================
+     CHECK DUPLICATES
+     
+     Exclude the current row because
+     we are replacing its existing meals.
+  ===================================== */
+
+  const duplicate =
+    findDuplicateRecipe(
+      rowNumber,
+      breakfast,
+      lunch,
+      dinner
+    );
+
+
+  if (duplicate) {
+
+    alert(
+      "Duplicate recipe found:\n\n" +
+      duplicate +
+      "\n\nThis recipe is already used " +
+      "elsewhere in the weekly meal plan."
+    );
+
+    return;
+
+  }
+
+
+  /* =====================================
+     SAVE
+  ===================================== */
+
   google.script.run
 
-    .withSuccessHandler(function() {
+    .withSuccessHandler(
+      function() {
 
-      reloadMealPlan();
+        reloadMealPlan();
 
-    })
+      }
+    )
 
     .saveMealPlan(
       rowNumber,
@@ -214,9 +355,172 @@ function saveRow(rowNumber) {
 }
 
 
-/* ================================
+/* =========================================
+   FIND DUPLICATE RECIPE
+========================================= */
+
+function findDuplicateRecipe(
+  rowNumber,
+  breakfast,
+  lunch,
+  dinner
+) {
+
+  /* =====================================
+     RECIPES BEING SAVED
+  ===================================== */
+
+  const newRecipes = [];
+
+  [
+    breakfast,
+    lunch,
+    dinner
+  ].forEach(function(meal) {
+
+    if (!meal) return;
+
+    meal
+      .split(" + ")
+      .forEach(function(part) {
+
+        const name =
+          part.trim();
+
+        if (name) {
+
+          newRecipes.push(name);
+
+        }
+
+      });
+
+  });
+
+
+  /* =====================================
+     CHECK EACH NEW RECIPE
+  ===================================== */
+
+  for (
+    let n = 0;
+    n < newRecipes.length;
+    n++
+  ) {
+
+    const newRecipe =
+      newRecipes[n]
+        .toLowerCase()
+        .trim();
+
+
+    /* ===================================
+       CHECK OTHER DAYS
+    =================================== */
+
+    for (
+      let i = 1;
+      i < mealPlanData.length;
+      i++
+    ) {
+
+      /* Skip current row */
+
+      if (i + 1 === rowNumber) {
+        continue;
+      }
+
+
+      const meals = [
+        String(mealPlanData[i][1] || ""),
+        String(mealPlanData[i][2] || ""),
+        String(mealPlanData[i][3] || "")
+      ];
+
+
+      for (
+        let m = 0;
+        m < meals.length;
+        m++
+      ) {
+
+        if (!meals[m]) continue;
+
+
+        const existingParts =
+          meals[m]
+            .split(" + ");
+
+
+        for (
+          let p = 0;
+          p < existingParts.length;
+          p++
+        ) {
+
+          const existing =
+            existingParts[p]
+              .trim()
+              .toLowerCase();
+
+
+          if (
+            existing &&
+            existing === newRecipe
+          ) {
+
+            return newRecipes[n];
+
+          }
+
+        }
+
+      }
+
+    }
+
+  }
+
+
+  /* =====================================
+     ALSO CHECK DUPLICATES INSIDE
+     THE NEW ROW ITSELF
+  ===================================== */
+
+  const seen = {};
+
+  for (
+    let i = 0;
+    i < newRecipes.length;
+    i++
+  ) {
+
+    const key =
+      newRecipes[i]
+        .toLowerCase()
+        .trim();
+
+
+    if (seen[key]) {
+
+      return newRecipes[i];
+
+    }
+
+
+    seen[key] = true;
+
+  }
+
+
+  return null;
+
+}
+
+
+/* =========================================
    CANCEL EDIT
-================================ */
+========================================= */
 
 function cancelEdit() {
 
@@ -225,11 +529,31 @@ function cancelEdit() {
 }
 
 
-/* ================================
-   MAKE RECIPE LINKS
-================================ */
+/* =========================================
+   RELOAD
+========================================= */
 
-function makeMealLinks(meal) {
+function reloadMealPlan() {
+
+  google.script.run
+
+    .withSuccessHandler(
+      showMealPlan
+    )
+
+    .getMealPlan();
+
+}
+
+
+/* =========================================
+   MAKE RECIPE LINKS
+========================================= */
+
+function makeMealLinks(
+  meal,
+  recipeCounts
+) {
 
   if (!meal) {
     return "";
@@ -240,34 +564,84 @@ function makeMealLinks(meal) {
     meal.split(" + ");
 
 
-  return parts.map(function(part) {
+  return parts.map(
+    function(part) {
 
-    const name =
-      part.trim();
+      const name =
+        part.trim();
 
 
-    return `
+      const recipe =
+        recipes[
+          name.toLowerCase()
+        ];
 
-      <span
-        class="meal-link"
-        onclick="openRecipe('${escapeQuotes(name)}')">
 
-        ${name}
+      /* =================================
+         RECIPE AVAILABLE / MISSING
+      ================================= */
 
-      </span>
+      let recipeClass =
+        recipe
+          ? "recipe-available"
+          : "recipe-missing";
 
-    `;
 
-  }).join(
+      /* =================================
+         DUPLICATE RECIPE
+         
+         Duplicate takes priority and
+         becomes red.
+      ================================= */
+
+      if (
+        recipeCounts &&
+        recipeCounts[
+          name.toLowerCase()
+        ] > 1
+      ) {
+
+        recipeClass =
+          "recipe-duplicate";
+
+      }
+
+
+      return `
+
+        <span
+          class="meal-link ${recipeClass}"
+          onclick="openRecipe('${escapeQuotes(name)}')"
+          title="${
+            recipeCounts &&
+            recipeCounts[
+              name.toLowerCase()
+            ] > 1
+              ? "Duplicate recipe - used more than once this week"
+              : recipe
+                ? "Recipe available"
+                : "Recipe not added - click to add"
+          }">
+
+          ${escapeHTML(name)}
+
+        </span>
+
+      `;
+
+    }
+  ).join(
+
     '<span class="plus">+</span>'
+
   );
 
 }
 
 
-/* ================================
+/* =========================================
    CALCULATE CALORIES
-================================ */
+========================================= */
 
 function calculateCalories(meal) {
 
@@ -283,23 +657,28 @@ function calculateCalories(meal) {
   let total = 0;
 
 
-  parts.forEach(function(part) {
+  parts.forEach(
+    function(part) {
 
-    const name =
-      part.trim();
-
-    const recipe =
-      recipes[name.toLowerCase()];
+      const name =
+        part.trim();
 
 
-    if (recipe) {
+      const recipe =
+        recipes[
+          name.toLowerCase()
+        ];
 
-      total +=
-        Number(recipe.calories) || 0;
+
+      if (recipe) {
+
+        total +=
+          Number(recipe.calories) || 0;
+
+      }
 
     }
-
-  });
+  );
 
 
   return total;
